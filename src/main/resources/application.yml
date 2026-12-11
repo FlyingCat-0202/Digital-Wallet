@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: digital-wallet
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/digital_wallet
+    username: wallet_user
+    password: wallet_pass
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
