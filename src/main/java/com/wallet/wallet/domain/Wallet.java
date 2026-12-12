@@ -1,5 +1,6 @@
 package com.wallet.wallet.domain;
 
+import com.wallet.common.BusinessRuleException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -86,5 +87,16 @@ public class Wallet {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public void credit(BigDecimal amount) {
+        if (this.status != WalletStatus.ACTIVE) {
+            throw new BusinessRuleException("Wallet is not active");
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessRuleException("Credit amount must be positive");
+        }
+        this.balance = this.balance.add(amount);
+        this.updatedAt = Instant.now();
     }
 }
