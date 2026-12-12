@@ -28,3 +28,8 @@ management:
   endpoint:
     health:
       show-details: always
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-super-secret-key-change-in-production-at-least-32-bytes}
+    expiration-seconds: 3600

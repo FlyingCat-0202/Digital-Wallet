@@ -99,4 +99,18 @@ public class Wallet {
         this.balance = this.balance.add(amount);
         this.updatedAt = Instant.now();
     }
+
+    public void debit(BigDecimal amount) {
+        if (this.status != WalletStatus.ACTIVE) {
+            throw new BusinessRuleException("Wallet is not active");
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessRuleException("Debit amount must be positive");
+        }
+        if (this.balance.compareTo(amount) < 0) {
+            throw new BusinessRuleException("Insufficient balance");
+        }
+        this.balance = this.balance.subtract(amount);
+        this.updatedAt = Instant.now();
+    }
 }
