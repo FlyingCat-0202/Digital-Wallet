@@ -1,0 +1,167 @@
+syntax = "proto3";
+package banking.v2;
+
+option go_package = "banking/gen/banking/v2;bankingv2";
+option java_multiple_files = true;
+option java_package = "com.nexus.core.gen.v2";
+
+// ==================== 1. IDENTITY SERVICE (Go) ====================
+service IdentityInternalService {
+  rpc VerifyTransactionPin (VerifyPinRequest) returns (VerifyPinResponse);
+  rpc SearchBeneficiaries (SearchBeneficiaryRequest) returns (SearchBeneficiaryResponse);
+}
+
+message VerifyPinRequest {
+  string user_id = 1;
+  string raw_pin = 2;
+}
+message VerifyPinResponse {
+  bool valid = 1;
+  int32 remaining_attempts = 2;
+  string lock_until = 3;
+}
+
+message SearchBeneficiaryRequest {
+  string user_id = 1;
+  string keyword = 2;
+}
+message BeneficiaryItem {
+  string alias_name = 1;
+  string full_name = 2;
+  string bank_code = 3;
+  string target_account_number = 4;
+}
+message SearchBeneficiaryResponse {
+  repeated BeneficiaryItem items = 1;
+}
+
+// ==================== 2. BANK CORE SERVICE (Java) ====================
+service BankCoreInternalService {
+  rpc ProvisionUserAccount (ProvisionAccountRequest) returns (ProvisionAccountResponse);
+  rpc GetAccountOverview (AccountOverviewRequest) returns (AccountOverviewResponse);
+  rpc LookupRecipientAccount (LookupAccountRequest) returns (LookupAccountResponse);
+  rpc ListVirtualCards (ListVirtualCardsRequest) returns (ListVirtualCardsResponse);
+  rpc CreateTransferDraft (TransferDraftRequest) returns (DraftActionResponse);
+  rpc ToggleVirtualCardDraft (CardStatusDraftRequest) returns (DraftActionResponse);
+  rpc UpdateCardLimitDraft (CardLimitDraftRequest) returns (DraftActionResponse);
+}
+
+message ProvisionAccountRequest {
+  string user_id = 1;
+  string full_name = 2;
+}
+message ProvisionAccountResponse {
+  string account_id = 1;
+  string account_number = 2;
+  bool already_existed = 3;
+}
+
+message AccountOverviewRequest {
+  string user_id = 1;
+}
+message AccountOverviewResponse {
+  string account_id = 1;
+  string account_number = 2;
+  string holder_name = 3;
+  int64 ledger_balance_vnd = 4;
+  int64 held_balance_vnd = 5;
+  int64 available_balance_vnd = 6;
+  int64 daily_limit_remaining_vnd = 7;
+}
+
+message LookupAccountRequest {
+  string bank_code = 1;
+  string account_number = 2;
+}
+message LookupAccountResponse {
+  bool found = 1;
+  string bank_code = 2;
+  string account_number = 3;
+  string account_holder_name = 4;
+}
+
+message ListVirtualCardsRequest {
+  string user_id = 1;
+}
+message VirtualCardItem {
+  string card_id = 1;
+  string masked_pan = 2;
+  int64 per_tx_limit_vnd = 3;
+  string status = 4;
+}
+message ListVirtualCardsResponse {
+  repeated VirtualCardItem items = 1;
+}
+
+message TransferDraftRequest {
+  string user_id = 1;
+  string target_bank_code = 2;
+  string to_account_number = 3;
+  int64 amount_vnd = 4;
+  string note = 5;
+}
+
+message CardStatusDraftRequest {
+  string user_id = 1;
+  string card_id = 2;
+  string target_status = 3;
+}
+
+message CardLimitDraftRequest {
+  string user_id = 1;
+  string card_id = 2;
+  int64 new_per_tx_limit_vnd = 3;
+}
+
+message DraftActionResponse {
+  string action_id = 1;
+  string action_type = 2;
+  string recipient_name = 3;
+  string target_bank_code = 4;
+  int64 amount_vnd = 5;
+  int64 fee_vnd = 6;
+  string expires_at = 7;
+}
+
+// ==================== 3. TRANSACTION OPS SERVICE (Go) ====================
+service TransactionInsightInternalService {
+  rpc GetCashflowSummary (CashflowRequest) returns (CashflowResponse);
+  rpc SearchTransactions (TxSearchRequest) returns (TxSearchResponse);
+}
+
+message CashflowRequest {
+  string user_id = 1;
+  string from_date = 2;
+  string to_date = 3;
+}
+message CategoryBreakdown {
+  string category = 1;
+  int64 total_spent_vnd = 2;
+}
+message CashflowResponse {
+  int64 total_income_vnd = 1;
+  int64 total_expense_vnd = 2;
+  repeated CategoryBreakdown breakdown = 3;
+}
+
+message TxSearchRequest {
+  string user_id = 1;
+  string keyword = 2;
+  string category = 3;
+  int32 limit = 4;
+}
+message TxItem {
+  string tx_id = 1;
+  int64 amount_vnd = 2;
+  int64 fee_vnd = 3;
+  string direction = 4;
+  string rail_type = 5;
+  string counterparty_bank = 6;
+  string counterparty_name = 7;
+  string category = 8;
+  string note = 9;
+  string created_at = 10;
+}
+message TxSearchResponse {
+  repeated TxItem items = 1;
+}
