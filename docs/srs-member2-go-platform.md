@@ -2,7 +2,7 @@
 ## Phân hệ: Go Platform, Security, Event-Driven CQRS & External Simulator (Member 2)
 
 **Dự án:** Nexus Digital Bank & AI Banking Copilot (`FlyingCat-0202/Digital-Wallet`)  
-**Phiên bản SRS:** 1.0 (Khớp Kiến trúc v2.7 • Tương thích Hợp đồng Proto v2.6 trên `main`)  
+**Tài liệu kiến trúc gốc:** [architecture-spec.md](./architecture-spec.md)  
 **Phụ trách:** Member 2 — Platform & Event Engineer (`services/go-platform` + UI `auth/`, `transactions/`, `simulator/`)  
 **Ngôn ngữ & Kiến trúc:** Go 1.23 (1 Go Module `services/go-platform`, 4 binaries `cmd/{gateway,identity,txops,simulator}`) • PostgreSQL 16 (`identity_db`, `tx_read_db`) • Redis 7  
 
@@ -131,7 +131,7 @@ Gateway định tuyến toàn bộ lưu lượng vào cụm microservices theo b
 ### FR-TX-01: Tiêu thụ Sự kiện CQRS từ Redis Streams (Idempotent Consumer)
 * Đọc luồng `stream:banking:events` qua Consumer Group `cg:tx-ops` (hỗ trợ `XREADGROUP`, `XACK`, và xử lý pending entries `XAUTOCLAIM` khi khởi động lại).
 * Hỗ trợ 3 loại sự kiện theo `contracts/events/ledger_events.schema.json`:
-  * `LedgerTransactionCompleted` (bao gồm cả v2.6 `INTERNAL`, `NAPAS_247`, `NAPAS_INBOUND`, `CARD_POS` và sẵn sàng cho v2.7 `SAVING_OPEN`, `SAVING_SETTLE` + `interest_vnd`).
+  * `LedgerTransactionCompleted` (bao gồm `INTERNAL`, `NAPAS_247`, `NAPAS_INBOUND`, `CARD_POS`, `SAVING_OPEN`, `SAVING_SETTLE` kèm `fee_vnd` và `interest_vnd`).
   * `PaymentReversed` (ghi `audit_logs` + bắn WebSocket báo hoàn tiền giữ).
   * `CardAuthHeld` (bắn WebSocket cập nhật tức thì `held_balance` trên Angular Signal).
 * **Khử trùng tuyệt đối:** Trong cùng 1 DB Transaction trên `tx_read_db`, thực hiện `INSERT INTO processed_events(event_id) ON CONFLICT DO NOTHING`. Nếu số dòng ảnh hưởng `= 0` → bỏ qua (đã xử lý rồi) và gọi `XACK`.
@@ -200,7 +200,7 @@ Trong `apps/web-mobile` (Angular 19 + Ionic 8, trên khung Core Shell của Memb
 
 ### 8.1. Migrations SQL do Member 2 Sở hữu
 * **`services/go-platform/db/identity/migrations/000001_init_identity.sql`** (`identity_db`): các bảng `users`, `refresh_tokens`, `beneficiaries` kèm index cho `user_id` và tìm kiếm danh bạ.
-* **`services/go-platform/db/txops/migrations/000001_init_txops.sql`** (`tx_read_db`): các bảng `processed_events`, `user_transactions` (hỗ trợ cả `payment_order_id` lẫn `saving_book_id` và `interest_vnd` cho v2.7), `audit_logs`.
+* **`services/go-platform/db/txops/migrations/000001_init_txops.sql`** (`tx_read_db`): các bảng `processed_events`, `user_transactions` (hỗ trợ cả `payment_order_id` lẫn `saving_book_id`, `fee_vnd` và `interest_vnd`), `audit_logs`.
 
 ### 8.2. Quy ước Redis Keyspace (`Redis 7`)
 | Key / Stream | Kiểu dữ liệu | TTL | Mục đích |
@@ -228,8 +228,8 @@ Trong `apps/web-mobile` (Angular 19 + Ionic 8, trên khung Core Shell của Memb
 
 | Sprint | Hạng mục Bàn giao của Member 2 | Tiêu chí Nghiệm thu (Definition of Done) |
 | :--- | :--- | :--- |
-| **Day-0 (PR này)** | Nền móng `services/go-platform` (4 binaries walking skeleton, `internal/pkg`, `sqlc.yaml`, DDL `identity_db` & `tx_read_db`, `categorizer`, Napas mock switch, `Dockerfile`, unit tests + CI). | `go vet ./...` và `go test -race ./...` xanh 100%; `GET /api/v1/{gateway,identity,txops,simulator}/ping` chạy thông; không phá build `bank-core`. |
+| **Day-0 (Nền móng)** | Nền móng `services/go-platform` (4 binaries walking skeleton, `internal/pkg`, `sqlc.yaml`, DDL `identity_db` & `tx_read_db`, `categorizer`, Napas mock switch, `Dockerfile`, unit tests + CI). | `go vet ./...` và `go test -race ./...` xanh 100%; `GET /api/v1/{gateway,identity,txops,simulator}/ping` chạy thông; không phá build `bank-core`. |
 | **Sprint 1 (Tuần 1–2)** | `identity-service` kết nối PostgreSQL + Redis (Register + gọi gRPC `ProvisionUserAccount`, Login/Refresh rotation, PIN Argon2id + 5-strike lock, Beneficiaries); `api-gateway` Redis Rate-Limiter. | Đăng ký user mới tự sinh CASA trên `bank-core`; sai PIN 5 lần bị khóa đúng 15 phút; Gateway chặn header `x-user-id` giả mạo. |
 | **Sprint 2 (Tuần 3–4)** | `transaction-ops-service` Redis Streams Consumer + `user_transactions` + `ws-ticket` + WebSocket Hub; `external-simulator` đủ Napas 24/7 + Inbound Webhook HMAC. | Chuyển tiền nội bộ & Napas 24/7 (`200/422/504`) tự đẩy biến động WebSocket lên UI < 500ms; gửi trùng event vào Stream không sinh 2 dòng sao kê. |
 | **Sprint 3 (Tuần 5–6)** | `external-simulator` đủ Visa POS 2 pha (`Authorize/Capture/Void`); gRPC `TransactionInsightInternalService` nối AI Copilot; ghép UI `auth/`, `transactions/`, `simulator/`. | Quẹt POS giữ tiền → Capture/Void khớp sổ cái; AI Copilot truy vấn chi tiêu & danh bạ qua gRPC thành công. |
-| **Sprint 4 (Tuần 7–8)** | Hỗ trợ `k6` concurrency test xuyên Gateway, kiểm tra tương thích event `SAVING_OPEN`/`SAVING_SETTLE` v2.7, rà soát Log Redaction. | Chịu tải 100 concurrent requests qua Gateway không leak goroutine, không lộ JWT/PIN trong log container. |
+| **Sprint 4 (Tuần 7–8)** | Hỗ trợ `k6` concurrency test xuyên Gateway, kiểm tra luồng event `SAVING_OPEN`/`SAVING_SETTLE`, rà soát Log Redaction. | Chịu tải 100 concurrent requests qua Gateway không leak goroutine, không lộ JWT/PIN trong log container. |

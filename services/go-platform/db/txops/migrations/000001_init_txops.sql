@@ -1,5 +1,5 @@
 -- Migration 000001: Initialize tx_read_db schema for Member 2 (transaction-ops-service)
--- Compatible with both v2.6 payment rails and v2.7 term-deposit saving rails.
+-- Supports payment rails (INTERNAL, NAPAS_247, NAPAS_INBOUND, CARD_POS) and term-deposit saving rails (SAVING_OPEN, SAVING_SETTLE).
 
 CREATE TABLE IF NOT EXISTS processed_events (
     event_id          VARCHAR(100) PRIMARY KEY,

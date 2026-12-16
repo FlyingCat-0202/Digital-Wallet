@@ -1,14 +1,11 @@
-> **Ghi chú đồng bộ Repo (Day-0):** `contracts/proto/banking/v2/internal.proto` và `services/bank-core` trên nhánh `main` hiện đang khóa ở phiên bản **v2.6** (chưa mở rộng RPC Sổ tiết kiệm). PR này giữ nguyên `internal.proto` v2.6 để không làm gãy build của `bank-core`; phần Sổ tiết kiệm v2.7 sẽ được nâng cấp đồng bộ ở Sprint 3.
-
 # TÀI LIỆU ĐẶC TẢ KIẾN TRÚC HỆ THỐNG NGÂN HÀNG SỐ & AI BANKING COPILOT
-**Phiên bản:** 2.7 (Full Digital Bank Edition — Day-0 Ready Blueprint)  
 **Định vị sản phẩm:** Simulated Digital Bank (Core Banking Sandbox) — sở hữu Sổ cái Tổng (General Ledger), tài khoản thanh toán **CASA**, chuyển mạch liên ngân hàng **Napas 24/7**, phát hành **Thẻ ảo Visa (2 pha)**, huy động **Tiền gửi Tiết kiệm có kỳ hạn sinh lãi**, và **Zero-Trust AI Banking Copilot**.  
 **Kiến trúc:** Polyglot Microservices (Java 21 + Go 1.23 + Python 3.12) • Multi-Schema ACID Core • 16-Shard Clearing/P&L • Two-Phase Settlement • Event-Driven CQRS • Angular 19 + Ionic 8 PWA  
 
 ---
 
 ## MỤC LỤC
-1. [Bản sắc Ngân hàng số (vs. Ví điện tử) & Biên giới Phạm vi v1](#1-bản-sắc-ngân-hàng-số-vs-ví-điện-tử--biên-giới-phạm-vi-v1)
+1. [Bản sắc Ngân hàng số & Phạm vi Hệ thống](#1-bản-sắc-ngân-hàng-số--phạm-vi-hệ-thống)
 2. [Tech Stack & Chiến lược Frontend Đa nền tảng](#2-tech-stack--chiến-lược-frontend-đa-nền-tảng)
 3. [Quy trình Khởi tạo Day-0 (Contract-First Workflow)](#3-quy-trình-khởi-tạo-day-0-contract-first-workflow)
 4. [Nguyên lý Thiết kế Cốt lõi](#4-nguyên-lý-thiết-kế-cốt-lõi)
@@ -24,7 +21,7 @@
 
 ---
 
-## 1. Bản sắc Ngân hàng số (vs. Ví điện tử) & Biên giới Phạm vi v1
+## 1. Bản sắc Ngân hàng số & Phạm vi Hệ thống
 
 Khác với ví điện tử (trung gian thanh toán giữ tiền 1:1 trong tài khoản đảm bảo, lãi suất 0%), hệ thống mô phỏng đúng **4 trụ cột cốt lõi của một Ngân hàng số**:
 
@@ -37,7 +34,7 @@ Khác với ví điện tử (trung gian thanh toán giữ tiền 1:1 trong tài
 3. **Phát hành Thẻ ảo Visa (Card Issuing 2 pha):** Đúng chuẩn mạng lưới thẻ `Authorization Hold → Capture / Void / Expiry` trừ trực tiếp vào CASA.
 4. **Huy động Tiền gửi Tiết kiệm có kỳ hạn (Term Deposit):** Mở sổ từ CASA, tính lãi theo chuẩn `Actual/365` bằng số nguyên tuyệt đối (đúng hạn `4.5%–6.2%/năm` vs. tất toán trước hạn `0.10%/năm`), tất toán bằng **bút toán 3 chân** ghi nhận chi phí lãi từ `SYSTEM_INTEREST_EXPENSE` và hỗ trợ **Simulate Maturity (Tua ngày đáo hạn)** trên môi trường dev/demo.
 
-| Trong phạm vi v1 (Chốt cứng) | Đẩy sang Phase 2 (Chủ động cắt để giữ đúng 8 tuần) |
+| Trong phạm vi Hệ thống | Ngoài phạm vi (Mở rộng sau) |
 | :--- | :--- |
 | CASA, Chuyển nội bộ 1 pha, Napas 24/7 2 pha (đi/đến + phí), Thẻ ảo Visa 2 pha (Auth/Capture/Void/Lock), Sổ tiết kiệm (Mở sổ + Tất toán đúng hạn/trước hạn + Tua ngày đáo hạn), Bảng Cân đối Sổ cái Tổng (`Trial Balance`), AI Copilot HITL, PWA. | Dự chi lãi hàng đêm (*Daily Interest Accrual*), Tự động tái tục (*Auto-Rollover*), Tín dụng/Cho vay/Thấu chi/CIC, Tài khoản thu hộ VA, OAuth2, Build iOS `.ipa`, Camera QR. *(Capacitor Android `.apk` chỉ là Stretch Goal Sprint 4).* |
 
@@ -943,7 +940,7 @@ message TxSearchResponse {
 
 ```json
 {
-  "schema_version": "2.7",
+  "schema_version": "1.0",
   "event_id": "evt_0195a8f2-7b3c-7000-8000-112233445566",
   "event_type": "LedgerTransactionCompleted",
   "occurred_at": "2026-12-14T11:30:00+07:00",

@@ -15,7 +15,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "enum": ["2.6", "2.7"]
+      "const": "1.0"
     },
     "event_id": {
       "type": "string",
@@ -60,7 +60,7 @@
         },
         "saving_book_id": {
           "type": ["string", "null"],
-          "description": "Populated in v2.7 for SAVING_OPEN and SAVING_SETTLE."
+          "description": "Populated for SAVING_OPEN and SAVING_SETTLE."
         },
         "hold_id": {
           "type": ["string", "null"]
@@ -89,7 +89,7 @@
           "type": "integer",
           "minimum": 0,
           "default": 0,
-          "description": "Populated in v2.7 on SAVING_SETTLE."
+          "description": "Populated on SAVING_SETTLE."
         },
         "currency": {
           "type": "string",
