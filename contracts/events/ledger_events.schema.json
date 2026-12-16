@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-bank.internal/schemas/ledger-events.schema.json",
+  "title": "Nexus Banking Redis Streams Event Schema",
+  "description": "Canonical event envelope published by bank-core-service Transactional Outbox to Redis Stream stream:banking:events and consumed by transaction-ops-service.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "occurred_at",
+    "initiated_by",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["2.6", "2.7"]
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 100
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "LedgerTransactionCompleted",
+        "PaymentReversed",
+        "CardAuthHeld"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "initiated_by": {
+      "type": "string",
+      "enum": [
+        "USER_UI",
+        "AI_COPILOT",
+        "WEBHOOK",
+        "RECON_WORKER",
+        "SYSTEM_SEED"
+      ]
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "rail_type",
+        "amount_vnd",
+        "currency"
+      ],
+      "properties": {
+        "journal_id": {
+          "type": ["string", "null"]
+        },
+        "payment_order_id": {
+          "type": ["string", "null"]
+        },
+        "saving_book_id": {
+          "type": ["string", "null"],
+          "description": "Populated in v2.7 for SAVING_OPEN and SAVING_SETTLE."
+        },
+        "hold_id": {
+          "type": ["string", "null"]
+        },
+        "rail_type": {
+          "type": "string",
+          "enum": [
+            "INTERNAL",
+            "NAPAS_247",
+            "NAPAS_INBOUND",
+            "CARD_POS",
+            "SAVING_OPEN",
+            "SAVING_SETTLE"
+          ]
+        },
+        "amount_vnd": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fee_vnd": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "interest_vnd": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Populated in v2.7 on SAVING_SETTLE."
+        },
+        "currency": {
+          "type": "string",
+          "const": "VND"
+        },
+        "note": {
+          "type": ["string", "null"]
+        },
+        "reason": {
+          "type": ["string", "null"]
+        },
+        "sender": {
+          "type": ["object", "null"],
+          "properties": {
+            "user_id": { "type": ["string", "null"] },
+            "bank_code": { "type": ["string", "null"] },
+            "account_number": { "type": ["string", "null"] },
+            "account_name": { "type": ["string", "null"] },
+            "balance_after_vnd": { "type": ["integer", "null"] }
+          }
+        },
+        "recipient": {
+          "type": ["object", "null"],
+          "properties": {
+            "user_id": { "type": ["string", "null"] },
+            "bank_code": { "type": ["string", "null"] },
+            "account_number": { "type": ["string", "null"] },
+            "account_name": { "type": ["string", "null"] },
+            "balance_after_vnd": { "type": ["integer", "null"] }
+          }
+        }
+      }
+    }
+  }
+}
